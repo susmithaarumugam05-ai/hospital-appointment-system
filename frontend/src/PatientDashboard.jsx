@@ -1,0 +1,95 @@
+import { useEffect, useState } from "react";
+import api from "./api";
+
+function makeSlots(start, end) {
+  const toMin = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+  const pad = (n) => String(n).padStart(2, "0");
+  const slots = [];
+  for (let m = toMin(start); m < toMin(end); m += 30) {
+    slots.push(`${pad(Math.floor(m / 60))}:${pad(m % 60)}`);
+  }
+  return slots;
+}
+
+export default function PatientDashboard() {
+  const [doctors, setDoctors] = useState([]);
+  const [list, setList] = useState([]);
+  const [doctorId, setDoctorId] = useState("");
+  const [date, setDate] = useState("");
+  const [time, setTime] = useState("");
+  const [message, setMessage] = useState("");
+
+  const showError = (err) =>
+    setMessage(err.response?.data?.error || "Server connect aagala");
+
+  const loadList = () =>
+    api.get("/appointments").then((res) => setList(res.data)).catch(showError);
+
+  useEffect(() => {
+    api.get("/doctors").then((res) => setDoctors(res.data)).catch(showError);
+    loadList();
+  }, []);
+
+  const doctor = doctors.find((d) => d.id === Number(doctorId));
+
+  async function book(e) {
+    e.preventDefault();
+    try {
+      await api.post("/appointments", {
+        doctor_id: doctorId,
+        slot_time: `${date} ${time}`,
+      });
+      setMessage("Booked!");
+      loadList();
+    } catch (err) {
+      showError(err);
+    }
+  }
+
+  async function cancel(id) {
+    try {
+      await api.patch(`/appointments/${id}`, { status: "cancelled" });
+      setMessage("Cancelled");
+      loadList();
+    } catch (err) {
+      showError(err);
+    }
+  }
+
+  return (
+    <div>
+      <h3>Book Appointment</h3>
+      <form onSubmit={book}>
+        <select value={doctorId} required
+          onChange={(e) => { setDoctorId(e.target.value); setTime(""); }}>
+          <option value="">Doctor select pannu</option>
+          {doctors.map((d) => (
+            <option key={d.id} value={d.id}>{d.name} - {d.specialization}</option>
+          ))}
+        </select>
+        <input type="date" value={date} required
+          onChange={(e) => setDate(e.target.value)} />
+        <select value={time} required onChange={(e) => setTime(e.target.value)}>
+          <option value="">Time select pannu</option>
+          {doctor && makeSlots(doctor.start_time, doctor.end_time).map((t) => (
+            <option key={t} value={t}>{t}</option>
+          ))}
+        </select>
+        <button>Book</button>
+      </form>
+      <p>{message}</p>
+
+      <h3>My Appointments</h3>
+      <ul>
+        {list.map((a) => (
+          <li key={a.id}>
+            {a.doctor} | {a.slot_time} | {a.status}{" "}
+            {a.status === "booked" && (
+              <button onClick={() => cancel(a.id)}>Cancel</button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
