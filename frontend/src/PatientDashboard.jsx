@@ -19,9 +19,10 @@ export default function PatientDashboard() {
   const [time, setTime] = useState("");
   const [message, setMessage] = useState("");
   const [booked, setBooked] = useState([]);
+  const [rescheduleId, setRescheduleId] = useState(null);
 
   const showError = (err) =>
-    setMessage(err.response?.data?.error || "	Cannot connect to server");
+    setMessage(err.response?.data?.error || "Cannot connect to server");
 
   const loadList = () =>
     api.get("/appointments").then((res) => setList(res.data)).catch(showError);
@@ -51,14 +52,39 @@ export default function PatientDashboard() {
       )
     : [];
 
-  async function book(e) {
+  function startReschedule(a) {
+    setRescheduleId(a.id);
+    setDoctorId(String(a.doctor_id));
+    setDate("");
+    setTime("");
+    setMessage("Choose a new date and time");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function stopReschedule() {
+    setRescheduleId(null);
+    setDoctorId("");
+    setDate("");
+    setTime("");
+    setMessage("");
+  }
+
+  async function submit(e) {
     e.preventDefault();
     try {
-      await api.post("/appointments", {
-        doctor_id: doctorId,
-        slot_time: `${date} ${time}`,
-      });
-      setMessage("Booked!");
+      if (rescheduleId) {
+        await api.patch(`/appointments/${rescheduleId}/reschedule`, {
+          slot_time: `${date} ${time}`,
+        });
+        setMessage("Appointment rescheduled");
+        setRescheduleId(null);
+      } else {
+        await api.post("/appointments", {
+          doctor_id: doctorId,
+          slot_time: `${date} ${time}`,
+        });
+        setMessage("Booked!");
+      }
       loadList();
       loadBooked();
       setTime("");
@@ -71,6 +97,7 @@ export default function PatientDashboard() {
     try {
       await api.patch(`/appointments/${id}`, { status: "cancelled" });
       setMessage("Cancelled");
+      if (id === rescheduleId) stopReschedule();
       loadList();
       loadBooked();
       setTime("");
@@ -81,11 +108,12 @@ export default function PatientDashboard() {
 
   return (
     <div>
-      <h3>Book Appointment</h3>
-      <form onSubmit={book}>
+      <h3>{rescheduleId ? "Reschedule Appointment" : "Book Appointment"}</h3>
+      <form onSubmit={submit}>
         <select
           value={doctorId}
           required
+          disabled={!!rescheduleId}
           onChange={(e) => {
             setDoctorId(e.target.value);
             setTime("");
@@ -102,12 +130,14 @@ export default function PatientDashboard() {
         <input
           type="date"
           value={date}
+          min={new Date().toLocaleDateString("en-CA")}
           required
           onChange={(e) => {
             setDate(e.target.value);
             setTime("");
           }}
         />
+       
 
         <select value={time} required onChange={(e) => setTime(e.target.value)}>
           <option value="">Select time</option>
@@ -118,19 +148,31 @@ export default function PatientDashboard() {
           ))}
         </select>
 
-        <button>Book</button>
+        <button>{rescheduleId ? "Confirm new time" : "Book"}</button>
+        {rescheduleId && (
+          <button type="button" className="btn-secondary" onClick={stopReschedule}>
+            Cancel reschedule
+          </button>
+        )}
       </form>
       <p>{message}</p>
 
       <h3>My Appointments</h3>
       <ul>
+        {list.length === 0 && <li>No appointments yet</li>}
         {list.map((a) => (
           <li key={a.id}>
   <b>{a.doctor}</b> | {a.slot_time}{" "}
   <span className={`badge ${a.status}`}>{a.status}</span>{" "}
   {a.status === "booked" && (
-    <button onClick={() => cancel(a.id)}>Cancel</button>
+    <>
+      <button className="btn-secondary" onClick={() => startReschedule(a)}>
+        Reschedule
+      </button>
+      <button onClick={() => cancel(a.id)}>Cancel</button>
+    </>
   )}
+  {a.notes && <div className="note">Doctor's note: {a.notes}</div>}
 </li>
         ))}
       </ul>

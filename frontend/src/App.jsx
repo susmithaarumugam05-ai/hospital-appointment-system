@@ -5,6 +5,7 @@ import PatientDashboard from "./PatientDashboard";
 import StaffDashboard from "./StaffDashboard";
 import AddDoctor from "./AddDoctor";
 import ManageDoctors from "./ManageDoctors";
+import StatsCards from "./StatsCards";
 
 function Dashboard() {
   if (!localStorage.getItem("token")) return <Navigate to="/" />;
@@ -27,6 +28,7 @@ function Dashboard() {
       </header>
 
       {role === "patient" && <PatientDashboard />}
+      {role === "admin" && <StatsCards />}
       {role === "admin" && <ManageDoctors />}
       {role !== "patient" && <StaffDashboard />}
     </div>

@@ -45,8 +45,9 @@ def book():
 @appointments.get("")
 @role_required("patient", "doctor", "admin")
 def my_list():
-    sql = ("SELECT a.id, p.name AS patient, u.name AS doctor, "
-           "DATE_FORMAT(a.slot_time, '%Y-%m-%d %H:%i') AS slot_time, a.status "
+    sql = ("SELECT a.id, a.doctor_id, p.name AS patient, u.name AS doctor, "
+           "DATE_FORMAT(a.slot_time, '%Y-%m-%d %H:%i') AS slot_time, "
+           "a.status, a.notes "
            "FROM appointments a "
            "JOIN users p ON p.id = a.patient_id "
            "JOIN doctors d ON d.id = a.doctor_id "
@@ -93,5 +94,67 @@ def update_status(appointment_id):
         if cur.rowcount == 0:
             return jsonify(error="Appointment not found"), 404
         return jsonify(message="Updated")
+    finally:
+        db.close()
+
+
+@appointments.patch("/<int:appointment_id>/reschedule")
+@role_required("patient")
+def reschedule(appointment_id):
+    data = request.get_json(silent=True) or {}
+    try:
+        slot = datetime.strptime(str(data.get("slot_time")), "%Y-%m-%d %H:%M")
+    except ValueError:
+        return jsonify(error="Please enter a valid slot time"), 400
+
+    db = get_db()
+    try:
+        cur = db.cursor(dictionary=True)
+        cur.execute(
+            "SELECT TIME_TO_SEC(d.start_time) AS start, TIME_TO_SEC(d.end_time) AS end "
+            "FROM appointments a JOIN doctors d ON d.id = a.doctor_id "
+            "WHERE a.id = %s AND a.patient_id = %s AND a.status = 'booked'",
+            (appointment_id, g.user_id))
+        appt = cur.fetchone()
+        if not appt:
+            return jsonify(error="Appointment not found"), 404
+
+        seconds = slot.hour * 3600 + slot.minute * 60
+        if (slot <= datetime.now()
+                or not appt["start"] <= seconds < appt["end"]
+                or (seconds - appt["start"]) % 1800 != 0):
+            return jsonify(error="This slot is not available"), 400
+
+        cur.execute("UPDATE appointments SET slot_time = %s WHERE id = %s",
+                    (slot, appointment_id))
+        db.commit()
+        return jsonify(message="Rescheduled")
+    except IntegrityError:
+        return jsonify(error="Slot already booked"), 409
+    finally:
+        db.close()
+
+
+@appointments.patch("/<int:appointment_id>/notes")
+@role_required("doctor")
+def save_note(appointment_id):
+    note = str((request.get_json(silent=True) or {}).get("notes", "")).strip()
+    if len(note) > 500:
+        return jsonify(error="Note must be 500 characters or less"), 400
+
+    db = get_db()
+    try:
+        cur = db.cursor()
+        cur.execute(
+            "SELECT a.id FROM appointments a JOIN doctors d ON d.id = a.doctor_id "
+            "WHERE a.id = %s AND d.user_id = %s AND a.status != 'cancelled'",
+            (appointment_id, g.user_id))
+        if not cur.fetchone():
+            return jsonify(error="Appointment not found"), 404
+
+        cur.execute("UPDATE appointments SET notes = %s WHERE id = %s",
+                    (note or None, appointment_id))
+        db.commit()
+        return jsonify(message="Note saved")
     finally:
         db.close()

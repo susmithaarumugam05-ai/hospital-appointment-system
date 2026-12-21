@@ -24,6 +24,7 @@ CREATE TABLE appointments (
   doctor_id INT NOT NULL,
   slot_time DATETIME NOT NULL,
   status ENUM('booked','completed','cancelled') NOT NULL DEFAULT 'booked',
+  notes VARCHAR(500) NULL,
   active TINYINT AS (IF(status='cancelled', NULL, 1)) STORED,
   UNIQUE (doctor_id, slot_time, active),
   FOREIGN KEY (patient_id) REFERENCES users(id),
