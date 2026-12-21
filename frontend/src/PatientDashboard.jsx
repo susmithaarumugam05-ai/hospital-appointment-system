@@ -18,9 +18,10 @@ export default function PatientDashboard() {
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [message, setMessage] = useState("");
+  const [booked, setBooked] = useState([]);
 
   const showError = (err) =>
-    setMessage(err.response?.data?.error || "Server connect aagala");
+    setMessage(err.response?.data?.error || "	Cannot connect to server");
 
   const loadList = () =>
     api.get("/appointments").then((res) => setList(res.data)).catch(showError);
@@ -32,6 +33,24 @@ export default function PatientDashboard() {
 
   const doctor = doctors.find((d) => d.id === Number(doctorId));
 
+  const loadBooked = () => {
+    if (!doctorId || !date) return setBooked([]);
+    api
+      .get(`/doctors/${doctorId}/booked`, { params: { date } })
+      .then((res) => setBooked(res.data))
+      .catch(showError);
+  };
+
+  useEffect(() => {
+    loadBooked();
+  }, [doctorId, date]);
+
+  const freeSlots = doctor
+    ? makeSlots(doctor.start_time, doctor.end_time).filter(
+        (t) => !booked.includes(t) && new Date(`${date}T${t}`) > new Date()
+      )
+    : [];
+
   async function book(e) {
     e.preventDefault();
     try {
@@ -41,6 +60,8 @@ export default function PatientDashboard() {
       });
       setMessage("Booked!");
       loadList();
+      loadBooked();
+      setTime("");
     } catch (err) {
       showError(err);
     }
@@ -51,6 +72,8 @@ export default function PatientDashboard() {
       await api.patch(`/appointments/${id}`, { status: "cancelled" });
       setMessage("Cancelled");
       loadList();
+      loadBooked();
+      setTime("");
     } catch (err) {
       showError(err);
     }
@@ -60,21 +83,41 @@ export default function PatientDashboard() {
     <div>
       <h3>Book Appointment</h3>
       <form onSubmit={book}>
-        <select value={doctorId} required
-          onChange={(e) => { setDoctorId(e.target.value); setTime(""); }}>
-          <option value="">Doctor select pannu</option>
+        <select
+          value={doctorId}
+          required
+          onChange={(e) => {
+            setDoctorId(e.target.value);
+            setTime("");
+          }}
+        >
+          <option value="">Select doctor</option>
           {doctors.map((d) => (
-            <option key={d.id} value={d.id}>{d.name} - {d.specialization}</option>
+            <option key={d.id} value={d.id}>
+              {d.name} - {d.specialization}
+            </option>
           ))}
         </select>
-        <input type="date" value={date} required
-          onChange={(e) => setDate(e.target.value)} />
+
+        <input
+          type="date"
+          value={date}
+          required
+          onChange={(e) => {
+            setDate(e.target.value);
+            setTime("");
+          }}
+        />
+
         <select value={time} required onChange={(e) => setTime(e.target.value)}>
-          <option value="">Time select pannu</option>
-          {doctor && makeSlots(doctor.start_time, doctor.end_time).map((t) => (
-            <option key={t} value={t}>{t}</option>
+          <option value="">Select time</option>
+          {freeSlots.map((t) => (
+            <option key={t} value={t}>
+              {t}
+            </option>
           ))}
         </select>
+
         <button>Book</button>
       </form>
       <p>{message}</p>
@@ -83,11 +126,12 @@ export default function PatientDashboard() {
       <ul>
         {list.map((a) => (
           <li key={a.id}>
-            {a.doctor} | {a.slot_time} | {a.status}{" "}
-            {a.status === "booked" && (
-              <button onClick={() => cancel(a.id)}>Cancel</button>
-            )}
-          </li>
+  <b>{a.doctor}</b> | {a.slot_time}{" "}
+  <span className={`badge ${a.status}`}>{a.status}</span>{" "}
+  {a.status === "booked" && (
+    <button onClick={() => cancel(a.id)}>Cancel</button>
+  )}
+</li>
         ))}
       </ul>
     </div>

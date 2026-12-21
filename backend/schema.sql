@@ -30,4 +30,6 @@ CREATE TABLE appointments (
   FOREIGN KEY (doctor_id) REFERENCES doctors(id)
 );
 
+SELECT id, name, email, role, password_hash FROM hospital_app.users;
+
 SHOW TABLES;

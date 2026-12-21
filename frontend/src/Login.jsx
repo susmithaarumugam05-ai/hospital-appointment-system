@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { Link, useNavigate } from "react-router-dom";
 import api from "./api";
 
@@ -21,7 +20,7 @@ export default function Login() {
       localStorage.setItem("name", data.name);
       navigate("/dashboard");
     } catch (err) {
-      setError(err.response?.data?.error || "Server connect aagala");
+      setError(err.response?.data?.error || "Cannot connect to server");
     } finally {
       setLoading(false);
     }
@@ -34,9 +33,9 @@ export default function Login() {
         onChange={(e) => setEmail(e.target.value)} required />
       <input type="password" placeholder="Password" value={password}
         onChange={(e) => setPassword(e.target.value)} required />
-      <button disabled={loading}>{loading ? "Wait..." : "Login"}</button>
+      <button disabled={loading}>{loading ? "Please wait..." : "Login"}</button>
       {error && <p style={{ color: "red" }}>{error}</p>}
-      <p><Link to="/register">Puthu patient? Register pannu</Link></p>
+      <p>New patient? <Link to="/register">Register here</Link></p>
     </form>
   );
 }

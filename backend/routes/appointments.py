@@ -14,7 +14,7 @@ def book():
         doctor_id = int(data.get("doctor_id"))
         slot = datetime.strptime(str(data.get("slot_time")), "%Y-%m-%d %H:%M")
     except (TypeError, ValueError):
-        return jsonify(error="doctor_id and slot_time sariya kudunga"), 400
+        return jsonify(error="Please enter a valid doctor and slot time"), 400
 
     db = get_db()
     try:
@@ -24,7 +24,7 @@ def book():
             "FROM doctors WHERE id = %s", (doctor_id,))
         doctor = cur.fetchone()
         if not doctor:
-            return jsonify(error="Doctor illa"), 404
+            return jsonify(error="Doctor not found"), 404
 
         seconds = slot.hour * 3600 + slot.minute * 60
         if (slot <= datetime.now()
@@ -91,7 +91,7 @@ def update_status(appointment_id):
         cur.execute(sql, params)
         db.commit()
         if cur.rowcount == 0:
-            return jsonify(error="Appointment kidaikkala"), 404
+            return jsonify(error="Appointment not found"), 404
         return jsonify(message="Updated")
     finally:
         db.close()

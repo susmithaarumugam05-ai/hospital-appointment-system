@@ -15,7 +15,7 @@ export default function Register() {
       await api.post("/auth/register", form);
       navigate("/");
     } catch (err) {
-      setError(err.response?.data?.error || "Server connect aagala");
+      setError(err.response?.data?.error || "	Cannot connect to server");
     }
   }
 
@@ -30,7 +30,7 @@ export default function Register() {
         value={form.password} onChange={change} minLength={8} required />
       <button>Register</button>
       {error && <p style={{ color: "red" }}>{error}</p>}
-      <p><Link to="/">Login pannu</Link></p>
+      <p><Link to="/">Back to login</Link></p>
     </form>
   );
 }

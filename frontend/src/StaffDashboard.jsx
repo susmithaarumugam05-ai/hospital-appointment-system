@@ -6,7 +6,7 @@ export default function StaffDashboard() {
   const [message, setMessage] = useState("");
 
   const showError = (err) =>
-    setMessage(err.response?.data?.error || "Server connect aagala");
+    setMessage(err.response?.data?.error || "	Cannot connect to server");
 
   const loadList = () =>
     api.get("/appointments").then((res) => setList(res.data)).catch(showError);
@@ -31,15 +31,16 @@ export default function StaffDashboard() {
       <p>{message}</p>
       <ul>
         {list.map((a) => (
-          <li key={a.id}>
-            {a.patient} → {a.doctor} | {a.slot_time} | {a.status}{" "}
-            {a.status === "booked" && (
-              <>
-                <button onClick={() => update(a.id, "completed")}>Complete</button>
-                <button onClick={() => update(a.id, "cancelled")}>Cancel</button>
-              </>
-            )}
-          </li>
+         <li key={a.id}>
+  <b>{a.patient}</b> → {a.doctor} | {a.slot_time}{" "}
+  <span className={`badge ${a.status}`}>{a.status}</span>{" "}
+  {a.status === "booked" && (
+    <>
+      <button onClick={() => update(a.id, "completed")}>Complete</button>
+      <button onClick={() => update(a.id, "cancelled")}>Cancel</button>
+    </>
+  )}
+</li>
         ))}
       </ul>
     </div>

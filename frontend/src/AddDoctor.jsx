@@ -4,7 +4,7 @@ import api from "./api";
 const empty = { name: "", email: "", password: "", specialization: "",
   start_time: "", end_time: "" };
 
-export default function AddDoctor() {
+export default function AddDoctor({ onAdded }) {
   const [form, setForm] = useState(empty);
   const [message, setMessage] = useState("");
 
@@ -14,8 +14,9 @@ export default function AddDoctor() {
       await api.post("/doctors", form);
       setMessage("Doctor added");
       setForm(empty);
+      onAdded?.();
     } catch (err) {
-      setMessage(err.response?.data?.error || "Server connect aagala");
+      setMessage(err.response?.data?.error || "	Cannot connect to server ");
     }
   }
 

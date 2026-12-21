@@ -19,11 +19,11 @@ def add_doctor():
         start = datetime.strptime(str(data.get("start_time")), "%H:%M").time()
         end = datetime.strptime(str(data.get("end_time")), "%H:%M").time()
     except ValueError:
-        return jsonify(error="Time HH:MM format la venum"), 400
+        return jsonify(error="Time must be in HH:MM format"), 400
 
     if (not name or "@" not in email or not specialization
             or not 8 <= len(password) <= 72 or start >= end):
-        return jsonify(error="Details sariya kudunga"), 400
+        return jsonify(error="Please enter valid details"), 400
 
     hashed = bcrypt.hashpw(password, bcrypt.gensalt()).decode()
     db = get_db()
@@ -57,5 +57,77 @@ def list_doctors():
             "FROM doctors d JOIN users u ON u.id = d.user_id"
         )
         return jsonify(cur.fetchall())
+    finally:
+        db.close()
+
+@doctors.get("/<int:doctor_id>/booked")
+@role_required("patient")
+def booked_slots(doctor_id):
+    date = request.args.get("date", "")
+    try:
+        datetime.strptime(date, "%Y-%m-%d")
+    except ValueError:
+        return jsonify(error="Date sariya kudunga"), 400
+
+    db = get_db()
+    try:
+        cur = db.cursor()
+        cur.execute(
+            "SELECT TIME_FORMAT(slot_time, '%H:%i') FROM appointments "
+            "WHERE doctor_id = %s AND DATE(slot_time) = %s AND status != 'cancelled'",
+            (doctor_id, date))
+        return jsonify([row[0] for row in cur.fetchall()])
+    finally:
+        db.close()
+
+
+@doctors.patch("/<int:doctor_id>")
+@role_required("admin")
+def edit_doctor(doctor_id):
+    data = request.get_json(silent=True) or {}
+    specialization = str(data.get("specialization", "")).strip()
+    try:
+        start = datetime.strptime(str(data.get("start_time")), "%H:%M").time()
+        end = datetime.strptime(str(data.get("end_time")), "%H:%M").time()
+    except ValueError:
+        return jsonify(error="Time must be in HH:MM format"), 400
+    if not specialization or start >= end:
+        return jsonify(error="Please enter valid details"), 400
+
+    db = get_db()
+    try:
+        cur = db.cursor()
+        cur.execute("SELECT id FROM doctors WHERE id = %s", (doctor_id,))
+        if not cur.fetchone():
+            return jsonify(error="Doctor not found"), 404
+        cur.execute(
+            "UPDATE doctors SET specialization = %s, start_time = %s, end_time = %s "
+            "WHERE id = %s",
+            (specialization, start, end, doctor_id),
+        )
+        db.commit()
+        return jsonify(message="Doctor updated")
+    finally:
+        db.close()
+
+@doctors.delete("/<int:doctor_id>")
+@role_required("admin")
+def delete_doctor(doctor_id):
+    db = get_db()
+    try:
+        cur = db.cursor()
+        cur.execute("SELECT user_id FROM doctors WHERE id = %s", (doctor_id,))
+        row = cur.fetchone()
+        if not row:
+            return jsonify(error="Doctor not found"), 404
+
+        cur.execute("SELECT COUNT(*) FROM appointments WHERE doctor_id = %s", (doctor_id,))
+        if cur.fetchone()[0] > 0:
+            return jsonify(error="Cannot delete a doctor who has appointments"), 409
+
+        cur.execute("DELETE FROM doctors WHERE id = %s", (doctor_id,))
+        cur.execute("DELETE FROM users WHERE id = %s", (row[0],))
+        db.commit()
+        return jsonify(message="Doctor deleted")
     finally:
         db.close()

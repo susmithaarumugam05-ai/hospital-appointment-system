@@ -3,6 +3,7 @@ from flask import Blueprint, request, jsonify
 from mysql.connector import IntegrityError
 from utils.db import get_db
 from utils.security import create_token
+from utils.limiter import limiter
 
 auth = Blueprint("auth", __name__)
 
@@ -13,7 +14,7 @@ def register():
     email = str(data.get("email", "")).strip().lower()
     password = str(data.get("password", ""))
     if not name or "@" not in email or not 8 <= len(password.encode()) <= 72:
-        return jsonify(error="Name, valid email, 8-72 char password venum"), 400
+        return jsonify(error="Name, valid email and 8-72 character password required"), 400
 
     hashed = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
     db = get_db()
@@ -31,6 +32,7 @@ def register():
     return jsonify(message="Registered"), 201
 
 @auth.post("/login")
+@limiter.limit("5 per minute")
 def login():
     data = request.get_json(silent=True) or {}
     email = str(data.get("email", "")).strip().lower()
