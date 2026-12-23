@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import api from "./api";
+import { toast } from "./toast";
 
 export default function StaffDashboard() {
   const role = localStorage.getItem("role");
   const [list, setList] = useState([]);
-  const [message, setMessage] = useState("");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [date, setDate] = useState("");
@@ -12,7 +12,7 @@ export default function StaffDashboard() {
   const [noteText, setNoteText] = useState("");
 
   const showError = (err) =>
-    setMessage(err.response?.data?.error || "Cannot connect to server");
+    toast.error(err.response?.data?.error || "Cannot connect to server");
 
   const loadList = () =>
     api.get("/appointments").then((res) => setList(res.data)).catch(showError);
@@ -24,7 +24,9 @@ export default function StaffDashboard() {
   async function update(id, newStatus) {
     try {
       await api.patch(`/appointments/${id}`, { status: newStatus });
-      setMessage("Updated");
+      toast.success(
+        newStatus === "completed" ? "Appointment completed" : "Appointment cancelled"
+      );
       loadList();
     } catch (err) {
       showError(err);
@@ -39,7 +41,7 @@ export default function StaffDashboard() {
   async function saveNote() {
     try {
       await api.patch(`/appointments/${noteId}/notes`, { notes: noteText });
-      setMessage("Note saved");
+      toast.success("Note saved");
       setNoteId(null);
       loadList();
     } catch (err) {
@@ -73,7 +75,6 @@ export default function StaffDashboard() {
         <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
       </div>
 
-      <p>{message}</p>
       <ul>
         {filtered.length === 0 && <li>No appointments found</li>}
         {filtered.map((a) => (

@@ -27,15 +27,34 @@ export default function Login() {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <h2>Hospital Login</h2>
-      <input type="email" placeholder="Email" value={email}
-        onChange={(e) => setEmail(e.target.value)} required />
-      <input type="password" placeholder="Password" value={password}
-        onChange={(e) => setPassword(e.target.value)} required />
-      <button disabled={loading}>{loading ? "Please wait..." : "Login"}</button>
-      {error && <p style={{ color: "red" }}>{error}</p>}
-      <p>New patient? <Link to="/register">Register here</Link></p>
-    </form>
+    <div className="auth-page">
+      <div className="auth-side">
+        <h1>🏥 City Hospital</h1>
+        <p>Book appointments with our doctors quickly and easily.</p>
+        <div className="auth-point">✓ Choose your doctor and time slot</div>
+        <div className="auth-point">✓ Reschedule or cancel anytime</div>
+        <div className="auth-point">✓ View your doctor's notes</div>
+      </div>
+
+      <div className="auth-main">
+        <div className="auth-card">
+          <h2>Welcome back</h2>
+          <p className="auth-sub">Login to your account</p>
+          <form onSubmit={handleSubmit}>
+            <label className="field-label">Email</label>
+            <input type="email" placeholder="you@example.com" value={email}
+              onChange={(e) => setEmail(e.target.value)} required />
+            <label className="field-label">Password</label>
+            <input type="password" placeholder="Enter your password" value={password}
+              onChange={(e) => setPassword(e.target.value)} required />
+            {error && <p className="form-error">{error}</p>}
+            <button disabled={loading}>{loading ? "Please wait..." : "Login"}</button>
+          </form>
+          <p className="auth-link">
+            New patient? <Link to="/register">Create an account</Link>
+          </p>
+        </div>
+      </div>
+    </div>
   );
 }

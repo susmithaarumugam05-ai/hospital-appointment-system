@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "./api";
+import { toast } from "./toast";
 
 function makeSlots(start, end) {
   const toMin = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
@@ -11,18 +12,22 @@ function makeSlots(start, end) {
   return slots;
 }
 
+function isoWeekday(dateText) {
+  const day = new Date(`${dateText}T00:00`).getDay();
+  return day === 0 ? 7 : day;
+}
+
 export default function PatientDashboard() {
   const [doctors, setDoctors] = useState([]);
   const [list, setList] = useState([]);
   const [doctorId, setDoctorId] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
-  const [message, setMessage] = useState("");
   const [booked, setBooked] = useState([]);
   const [rescheduleId, setRescheduleId] = useState(null);
 
   const showError = (err) =>
-    setMessage(err.response?.data?.error || "Cannot connect to server");
+    toast.error(err.response?.data?.error || "Cannot connect to server");
 
   const loadList = () =>
     api.get("/appointments").then((res) => setList(res.data)).catch(showError);
@@ -46,18 +51,24 @@ export default function PatientDashboard() {
     loadBooked();
   }, [doctorId, date]);
 
-  const freeSlots = doctor
-    ? makeSlots(doctor.start_time, doctor.end_time).filter(
-        (t) => !booked.includes(t) && new Date(`${date}T${t}`) > new Date()
-      )
-    : [];
+  const worksOnDate =
+    doctor && date
+      ? doctor.working_days.split(",").includes(String(isoWeekday(date)))
+      : true;
+
+  const freeSlots =
+    doctor && date && worksOnDate
+      ? makeSlots(doctor.start_time, doctor.end_time).filter(
+          (t) => !booked.includes(t) && new Date(`${date}T${t}`) > new Date()
+        )
+      : [];
 
   function startReschedule(a) {
     setRescheduleId(a.id);
     setDoctorId(String(a.doctor_id));
     setDate("");
     setTime("");
-    setMessage("Choose a new date and time");
+    toast.success("Choose a new date and time");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -66,7 +77,6 @@ export default function PatientDashboard() {
     setDoctorId("");
     setDate("");
     setTime("");
-    setMessage("");
   }
 
   async function submit(e) {
@@ -76,14 +86,14 @@ export default function PatientDashboard() {
         await api.patch(`/appointments/${rescheduleId}/reschedule`, {
           slot_time: `${date} ${time}`,
         });
-        setMessage("Appointment rescheduled");
+        toast.success("Appointment rescheduled");
         setRescheduleId(null);
       } else {
         await api.post("/appointments", {
           doctor_id: doctorId,
           slot_time: `${date} ${time}`,
         });
-        setMessage("Booked!");
+        toast.success("Appointment booked");
       }
       loadList();
       loadBooked();
@@ -96,7 +106,7 @@ export default function PatientDashboard() {
   async function cancel(id) {
     try {
       await api.patch(`/appointments/${id}`, { status: "cancelled" });
-      setMessage("Cancelled");
+      toast.success("Appointment cancelled");
       if (id === rescheduleId) stopReschedule();
       loadList();
       loadBooked();
@@ -137,7 +147,9 @@ export default function PatientDashboard() {
             setTime("");
           }}
         />
-       
+        {!worksOnDate && (
+          <p className="form-error">Doctor is not available on this day</p>
+        )}
 
         <select value={time} required onChange={(e) => setTime(e.target.value)}>
           <option value="">Select time</option>
@@ -155,25 +167,24 @@ export default function PatientDashboard() {
           </button>
         )}
       </form>
-      <p>{message}</p>
 
       <h3>My Appointments</h3>
       <ul>
         {list.length === 0 && <li>No appointments yet</li>}
         {list.map((a) => (
           <li key={a.id}>
-  <b>{a.doctor}</b> | {a.slot_time}{" "}
-  <span className={`badge ${a.status}`}>{a.status}</span>{" "}
-  {a.status === "booked" && (
-    <>
-      <button className="btn-secondary" onClick={() => startReschedule(a)}>
-        Reschedule
-      </button>
-      <button onClick={() => cancel(a.id)}>Cancel</button>
-    </>
-  )}
-  {a.notes && <div className="note">Doctor's note: {a.notes}</div>}
-</li>
+            <b>{a.doctor}</b> | {a.slot_time}{" "}
+            <span className={`badge ${a.status}`}>{a.status}</span>{" "}
+            {a.status === "booked" && (
+              <>
+                <button className="btn-secondary" onClick={() => startReschedule(a)}>
+                  Reschedule
+                </button>
+                <button onClick={() => cancel(a.id)}>Cancel</button>
+              </>
+            )}
+            {a.notes && <div className="note">Doctor's note: {a.notes}</div>}
+          </li>
         ))}
       </ul>
     </div>

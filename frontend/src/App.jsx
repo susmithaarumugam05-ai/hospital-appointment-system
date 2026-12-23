@@ -1,16 +1,26 @@
+import { useState } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Login from "./Login";
 import Register from "./Register";
 import PatientDashboard from "./PatientDashboard";
 import StaffDashboard from "./StaffDashboard";
-import AddDoctor from "./AddDoctor";
 import ManageDoctors from "./ManageDoctors";
 import StatsCards from "./StatsCards";
+import Profile from "./Profile";
+import Toaster from "./Toaster";
+
+const menuLabel = {
+  patient: "📅 My Appointments",
+  doctor: "📋 Patient Appointments",
+  admin: "📊 Hospital Overview",
+};
 
 function Dashboard() {
+  const [showProfile, setShowProfile] = useState(false);
+
   if (!localStorage.getItem("token")) return <Navigate to="/" />;
   const role = localStorage.getItem("role");
-  const name = localStorage.getItem("name");
+  const name = localStorage.getItem("name") || "User";
 
   function logout() {
     localStorage.clear();
@@ -18,19 +28,37 @@ function Dashboard() {
   }
 
   return (
-    <div>
-      <header className="topbar">
-        <div>
-          <h2>🏥 City Hospital</h2>
-          <span className="role-tag">{name} · {role}</span>
+    <div className="layout">
+      <aside className="sidebar">
+        <div className="brand">🏥 City Hospital</div>
+        <nav>
+          <div className="nav-item">{menuLabel[role]}</div>
+        </nav>
+
+        <div className="sidebar-spacer" />
+
+        <div
+          className="profile clickable"
+          title="View profile"
+          onClick={() => setShowProfile(true)}
+        >
+          <div className="avatar">{name.charAt(0).toUpperCase()}</div>
+          <div className="profile-info">
+            <b>{name}</b>
+            <span>{role}</span>
+          </div>
         </div>
         <button className="logout" onClick={logout}>Logout</button>
-      </header>
+      </aside>
 
-      {role === "patient" && <PatientDashboard />}
-      {role === "admin" && <StatsCards />}
-      {role === "admin" && <ManageDoctors />}
-      {role !== "patient" && <StaffDashboard />}
+      <main className="content">
+        {role === "patient" && <PatientDashboard />}
+        {role === "admin" && <StatsCards />}
+        {role === "admin" && <ManageDoctors />}
+        {role !== "patient" && <StaffDashboard />}
+      </main>
+
+      {showProfile && <Profile onClose={() => setShowProfile(false)} />}
     </div>
   );
 }
@@ -43,6 +71,7 @@ export default function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/dashboard" element={<Dashboard />} />
       </Routes>
+      <Toaster />
     </BrowserRouter>
   );
 }
