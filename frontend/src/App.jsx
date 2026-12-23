@@ -8,6 +8,8 @@ import ManageDoctors from "./ManageDoctors";
 import StatsCards from "./StatsCards";
 import Profile from "./Profile";
 import Toaster from "./Toaster";
+import Logo from "./Logo";
+import Home from "./Home";
 
 const menuLabel = {
   patient: "📅 My Appointments",
@@ -18,7 +20,7 @@ const menuLabel = {
 function Dashboard() {
   const [showProfile, setShowProfile] = useState(false);
 
-  if (!localStorage.getItem("token")) return <Navigate to="/" />;
+  if (!localStorage.getItem("token")) return <Navigate to="/login" />;
   const role = localStorage.getItem("role");
   const name = localStorage.getItem("name") || "User";
 
@@ -30,7 +32,7 @@ function Dashboard() {
   return (
     <div className="layout">
       <aside className="sidebar">
-        <div className="brand">🏥 City Hospital</div>
+        <div className="brand"><Logo /> City Hospital</div>
         <nav>
           <div className="nav-item">{menuLabel[role]}</div>
         </nav>
@@ -67,10 +69,11 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-      </Routes>
+  <Route path="/" element={<Home />} />
+  <Route path="/login" element={<Login />} />
+  <Route path="/register" element={<Register />} />
+  <Route path="/dashboard" element={<Dashboard />} />
+</Routes>
       <Toaster />
     </BrowserRouter>
   );

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "./api";
 import { toast } from "./toast";
+import Logo from "./Logo";
 
 export default function Register() {
   const [form, setForm] = useState({ name: "", email: "", password: "" });
@@ -18,7 +19,7 @@ export default function Register() {
     try {
       await api.post("/auth/register", form);
       toast.success("Account created. Please login");
-      navigate("/");
+      navigate("/login");
     } catch (err) {
       setError(err.response?.data?.error || "Cannot connect to server");
     } finally {
@@ -29,7 +30,7 @@ export default function Register() {
   return (
     <div className="auth-page">
       <div className="auth-side">
-        <h1>🏥 City Hospital</h1>
+        <h1><Logo size={36} /> City Hospital</h1>
         <p>Create a free patient account and book your first appointment in minutes.</p>
         <div className="auth-point">✓ No paperwork, no queues</div>
         <div className="auth-point">✓ Your data is kept secure</div>
@@ -53,7 +54,7 @@ export default function Register() {
             <button disabled={loading}>{loading ? "Please wait..." : "Register"}</button>
           </form>
           <p className="auth-link">
-            Already have an account? <Link to="/">Login</Link>
+            Already have an account? <Link to="/login">Login</Link>
           </p>
         </div>
       </div>

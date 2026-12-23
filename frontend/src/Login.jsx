@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "./api";
+import Logo from "./Logo";
+
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -29,7 +31,7 @@ export default function Login() {
   return (
     <div className="auth-page">
       <div className="auth-side">
-        <h1>🏥 City Hospital</h1>
+       <h1><Logo size={36} /> City Hospital</h1>
         <p>Book appointments with our doctors quickly and easily.</p>
         <div className="auth-point">✓ Choose your doctor and time slot</div>
         <div className="auth-point">✓ Reschedule or cancel anytime</div>
